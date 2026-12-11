@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useSubscription } from '../context/SubscriptionContext';
 
 function getTier(rating) {
   if (rating < 800)  return { name: 'Beginner',             emoji: '🌱', color: 'text-green-400'  };
@@ -67,8 +68,20 @@ function RatingRow({ label, cat, rating }) {
 
 export default function ProfilePage({ onBack }) {
   const { user, logout, updateProfile, refreshUser } = useAuth();
+  const {
+    userTier,
+    tierConfig,
+    isOwner,
+    activeSub,
+    remainingAnalyses,
+    remainingOpenings,
+    openSubscriptionModal,
+    openOwnerGiftPanel,
+  } = useSubscription();
+
   const [activeTab, setActiveTab] = useState('profile');
   const [editing, setEditing] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -226,6 +239,11 @@ export default function ProfilePage({ onBack }) {
                   <div className="flex items-center justify-center gap-2 mb-1">
                     {user.flair && <span className="text-lg">{user.flair}</span>}
                     <h3 className="text-xl font-black text-foreground">{user.displayName || user.username}</h3>
+                    {tierConfig.badge && (
+                      <span className="text-lg" title={`${tierConfig.name} Member`}>
+                        {tierConfig.badge}
+                      </span>
+                    )}
                     {countryFlag && <span className="text-lg">{countryFlag.flag}</span>}
                   </div>
                   <p className="text-sm text-muted-foreground">@{user.username}</p>
@@ -251,8 +269,93 @@ export default function ProfilePage({ onBack }) {
                 </>
               )}
             </div>
+
+            {/* SUBSCRIPTION & DAILY QUOTAS CARD */}
+            <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl">{tierConfig.badge || '♟'}</span>
+                  <div>
+                    <h4 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                      <span>{tierConfig.name} Plan</span>
+                      {isOwner && (
+                        <span className="text-[10px] bg-yellow-500/20 text-yellow-400 font-bold px-2 py-0.5 rounded-full border border-yellow-500/40">
+                          Owner Access
+                        </span>
+                      )}
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      {isOwner
+                        ? 'Full Creator Privileges • Unlimited Everything'
+                        : activeSub?.expiresAt
+                        ? `Active • Renews / Expires: ${new Date(activeSub.expiresAt).toLocaleDateString()}`
+                        : activeSub?.duration === 'lifetime'
+                        ? 'Lifetime Active Subscription'
+                        : tierConfig.price === 0
+                        ? 'Free Account (Ad-Supported)'
+                        : 'Active Subscription'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {isOwner && (
+                    <button
+                      onClick={() => openSubscriptionModal('owner_voucher')}
+                      className="px-3 py-1.5 rounded-lg bg-yellow-500 text-black font-black text-xs hover:bg-yellow-400 transition shadow-sm flex items-center gap-1"
+                      title="Generate promo vouchers & gift tiers"
+                    >
+                      <span>👑</span>
+                      <span>Gift Vouchers</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={() => openSubscriptionModal()}
+                    className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition shadow-sm"
+                  >
+                    {isOwner ? 'View Plans' : tierConfig.id === 'free' ? 'Upgrade Plan ⚡' : 'Manage Plan'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Daily Quota Progress Counters */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 border-t border-border/50 text-xs">
+                <div className="bg-secondary/40 p-2.5 rounded-xl border border-border/50">
+                  <span className="text-muted-foreground block text-[11px]">Stockfish Analyses</span>
+                  <span className="font-bold text-foreground text-sm">
+                    {remainingAnalyses === 'Unlimited' ? 'Unlimited' : `${remainingAnalyses} left today`}
+                  </span>
+                </div>
+
+                <div className="bg-secondary/40 p-2.5 rounded-xl border border-border/50">
+                  <span className="text-muted-foreground block text-[11px]">Opening Explorer</span>
+                  <span className="font-bold text-foreground text-sm">
+                    {remainingOpenings === 'Unlimited' ? 'Unlimited' : `${remainingOpenings} left today`}
+                  </span>
+                </div>
+
+                <div className="bg-secondary/40 p-2.5 rounded-xl border border-border/50 col-span-2 sm:col-span-1">
+                  <span className="text-muted-foreground block text-[11px]">Ad Policy</span>
+                  <span className={`font-bold text-sm ${tierConfig.adPolicy.hasAds ? 'text-amber-400' : 'text-emerald-400'}`}>
+                    {tierConfig.adPolicy.hasAds ? 'Ads Enabled' : '100% Ad-Free'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Owner Admin Button if role === 'owner' */}
+              {isOwner && (
+                <button
+                  onClick={() => openOwnerGiftPanel()}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-500/20 via-amber-500/30 to-yellow-600/20 border border-yellow-500/60 text-yellow-300 font-black text-xs hover:bg-yellow-500/30 transition flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <span>👑</span>
+                  <span>Open Owner Admin & Gifting Panel</span>
+                </button>
+              )}
+            </div>
           </>
         )}
+
 
         {/* NORMAL CHESS TAB */}
         {activeTab === 'normal' && (

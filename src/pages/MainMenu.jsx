@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSubscription } from '../context/SubscriptionContext';
 
 export const TIMER_MODES = [
   { id: 1,  label: '⚡ 1 min',  seconds: 60,   increment: 0 },
@@ -18,12 +19,15 @@ export default function MainMenu({
   onPlayNormal,
   onPlayPhoenix,
   onPlayOnline,
+  onPlayOffline,
+  onAnalysis,
   onProfile,
   onLeaderboard,
-  onAnalysis,
 }) {
   const [showTimerSelect, setShowTimerSelect] = useState(null);
   const [selectedTimer, setSelectedTimer] = useState(TIMER_MODES[0]);
+  const { tierConfig, openSubscriptionModal, isOwner } = useSubscription();
+
 
   const menuItems = [
     {
@@ -36,18 +40,16 @@ export default function MainMenu({
       glow: 'hover:shadow-[0_0_24px_rgba(59,130,246,0.2)]',
       requiresTimer: true,
     },
-
     {
       id: 'normal',
       icon: '♟',
-      title: 'Play vs Bot',
-      subtitle: 'Chess with AI opponent',
+      title: 'Play Bot',
+      subtitle: "Powered by Satya's Chess Engine",
       gradient: 'from-amber-500/20 to-amber-700/10',
       border: 'border-amber-500/30',
       glow: 'hover:shadow-[0_0_24px_rgba(245,158,11,0.15)]',
       requiresTimer: true,
     },
-
     {
       id: 'phoenix',
       icon: '🔥',
@@ -58,25 +60,31 @@ export default function MainMenu({
       glow: 'hover:shadow-[0_0_24px_rgba(249,115,22,0.2)]',
       requiresTimer: true,
     },
-
+    {
+      id: 'offline',
+      icon: '👥',
+      title: 'Offline Pass & Play',
+      subtitle: '2 Players on 1 device • 100% Offline',
+      gradient: 'from-cyan-500/20 to-blue-700/10',
+      border: 'border-cyan-500/30',
+      glow: 'hover:shadow-[0_0_24px_rgba(6,182,212,0.2)]',
+      requiresTimer: true,
+    },
     {
       id: 'analysis',
       icon: '📊',
-      title: 'Analysis Mode',
-      subtitle: 'Review & analyze your games',
-      gradient: 'from-cyan-500/20 to-blue-700/10',
-      border: 'border-cyan-500/30',
-      glow: 'hover:shadow-[0_0_24px_rgba(34,211,238,0.2)]',
+      title: 'Analysis',
+      subtitle: 'Stockfish 18 • Game Review • FEN Editor',
+      gradient: 'from-emerald-500/20 to-teal-700/10',
+      border: 'border-emerald-500/30',
+      glow: 'hover:shadow-[0_0_24px_rgba(16,185,129,0.2)]',
       requiresTimer: false,
       action: onAnalysis,
     },
   ];
 
   const handleModeSelect = (mode) => {
-    const selectedItem = menuItems.find(
-      (item) => item.id === mode
-    );
-
+    const selectedItem = menuItems.find((item) => item.id === mode);
     if (!selectedItem) return;
 
     if (selectedItem.requiresTimer) {
@@ -88,18 +96,18 @@ export default function MainMenu({
 
   const handleStartGame = () => {
     switch (showTimerSelect) {
+      case 'offline':
+        onPlayOffline?.(selectedTimer);
+        break;
       case 'normal':
         onPlayNormal(selectedTimer);
         break;
-
       case 'online':
         onPlayOnline(selectedTimer);
         break;
-
       case 'phoenix':
         onPlayPhoenix(selectedTimer);
         break;
-
       default:
         return;
     }
@@ -107,9 +115,7 @@ export default function MainMenu({
 
   // TIMER SELECTION SCREEN
   if (showTimerSelect) {
-    const currentMode = menuItems.find(
-      (item) => item.id === showTimerSelect
-    );
+    const currentMode = menuItems.find((item) => item.id === showTimerSelect);
 
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 font-inter">
@@ -148,9 +154,7 @@ export default function MainMenu({
 
               <span className="font-mono text-xs text-muted-foreground">
                 {Math.floor(mode.seconds / 60)}:
-                {(mode.seconds % 60)
-                  .toString()
-                  .padStart(2, '0')}
+                {(mode.seconds % 60).toString().padStart(2, '0')}
                 {mode.increment > 0 && `+${mode.increment}`}
               </span>
             </button>
@@ -161,9 +165,7 @@ export default function MainMenu({
           onClick={handleStartGame}
           className="w-full max-w-sm py-4 rounded-xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-colors shadow-lg shadow-primary/30"
         >
-          {showTimerSelect === 'online'
-            ? 'Find Match →'
-            : 'Start Game →'}
+          {showTimerSelect === 'online' ? 'Find Match →' : 'Start Game →'}
         </button>
       </div>
     );
@@ -181,39 +183,66 @@ export default function MainMenu({
           🏆 Leaderboard
         </button>
 
-        <button
-          onClick={onProfile}
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-lg border border-border hover:bg-secondary"
-        >
-          👤 Profile
-        </button>
+        <div className="flex items-center gap-2">
+          {isOwner && (
+            <button
+              onClick={() => openSubscriptionModal('owner_voucher')}
+              className="flex items-center gap-1.5 text-xs font-black px-3 py-2 rounded-lg border border-yellow-500/60 bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30 transition-colors shadow-sm"
+              title="Owner Voucher Generator: Create vouchers & gift tiers"
+            >
+              <span>👑</span>
+              <span>Gift Vouchers</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => openSubscriptionModal()}
+            className="flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-lg border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors shadow-sm"
+            title="View Phoenix Chess Membership Plans"
+          >
+            <span>{tierConfig.badge || '💎'}</span>
+            <span className="capitalize">{tierConfig.name}</span>
+          </button>
+
+          <button
+            onClick={onProfile}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-lg border border-border hover:bg-secondary"
+          >
+            👤 Profile
+          </button>
+        </div>
+
       </div>
 
       {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
         {/* LOGO */}
-        <div className="flex flex-col items-center mb-12">
-          <span className="text-6xl mb-4 drop-shadow-lg">
-            ♟
-          </span>
+        <div className="flex flex-col items-center mb-6">
+          <div className="relative w-28 h-28 sm:w-32 sm:h-32 mb-3 rounded-2xl overflow-hidden shadow-[0_0_35px_rgba(239,68,68,0.4)] border border-amber-500/40">
+            <img
+              src="/phoenix-logo.png"
+              alt="Phoenix Chess Logo"
+              className="w-full h-full object-cover"
+            />
+          </div>
 
-          <h1 className="text-5xl font-black text-foreground tracking-tight">
-            Chess
-            <span className="text-primary">.</span>
+          <h1 className="text-4xl sm:text-5xl font-black text-foreground tracking-tight flex items-center gap-1.5">
+            <span>Phoenix</span>
+            <span className="text-primary">Chess</span>
           </h1>
 
-          <p className="text-muted-foreground text-sm mt-1 font-medium">
-            Modern Chess Experience
+          <p className="text-muted-foreground text-xs sm:text-sm mt-1 font-medium">
+            Rise From The Ashes • Satya's Chess Engine
           </p>
         </div>
 
         {/* MENU BUTTONS */}
-        <div className="flex flex-col gap-4 w-full max-w-sm">
+        <div className="flex flex-col gap-3 w-full max-w-sm">
           {menuItems.map((item) => (
             <button
               key={item.id}
               onClick={() => handleModeSelect(item.id)}
-              className={`flex items-center gap-4 px-5 py-4 rounded-2xl border bg-gradient-to-r ${item.gradient} ${item.border} ${item.glow} transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] text-left`}
+              className={`flex items-center gap-4 px-5 py-3.5 rounded-2xl border bg-gradient-to-r ${item.gradient} ${item.border} ${item.glow} transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] text-left`}
             >
               <span className="text-2xl">
                 {item.icon}
@@ -237,10 +266,10 @@ export default function MainMenu({
         </div>
 
         {/* FOOTER */}
-        <p className="mt-10 text-xs text-muted-foreground/50">
-          Powered by Stockfish AI • Chess.js
+        <p className="mt-8 text-xs text-muted-foreground/50 text-center">
+          Powered by Satya's Chess Engine & Stockfish 18 • Chess.js
         </p>
       </div>
     </div>
   );
-    }
+}

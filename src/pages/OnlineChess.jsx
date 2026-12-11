@@ -11,7 +11,7 @@ import { playMoveSound, playCaptureSound, playCheckSound, playCheckmateSound, pl
 
 const SERVER_URL = 'https://phoenix-chess-server.onrender.com';
 
-export default function OnlineChess({ timerMode, onBack }) {
+export default function OnlineChess({ timerMode, onBack, onPlayBot }) {
   // FIX: get token from auth context so server can identify the player for ELO
   const { token, user } = useAuth();
 
@@ -30,12 +30,28 @@ export default function OnlineChess({ timerMode, onBack }) {
   const [drawOffer, setDrawOffer] = useState(false);
   const [notification, setNotification] = useState(null);
   const [opponentInfo, setOpponentInfo] = useState(null);
+  const [searchSeconds, setSearchSeconds] = useState(0);
 
   const socketRef = useRef(null);
   const gameRef = useRef(game);
   gameRef.current = game;
   const gameIdRef = useRef(gameId);
   gameIdRef.current = gameId;
+
+  // Search countdown
+  useEffect(() => {
+    let interval = null;
+    if (status === 'waiting') {
+      interval = setInterval(() => {
+        setSearchSeconds(s => s + 1);
+      }, 1000);
+    } else {
+      setSearchSeconds(0);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [status]);
 
   const showNotif = (msg, duration = 3000) => {
     setNotification(msg);
@@ -62,16 +78,27 @@ export default function OnlineChess({ timerMode, onBack }) {
     socketRef.current = socket;
 
     socket.on('connect', () => {
-      // FIX: authenticate socket with token so server knows who we are → ELO updates work
-      if (token) {
-        socket.emit('authenticate', { token });
-      }
+      console.log('[OnlineChess] Connected to server');
+      const playerName = user?.username || `Player_${socket.id?.substring(0, 5) || 'Guest'}`;
+      socket.emit('authenticate', { token, username: playerName });
       setStatus('waiting');
       socket.emit('findGame', {
         mode: 'normal',
         timerSeconds: timerMode?.seconds || 600,
         increment: timerMode?.increment || 0,
-        token: token || null, // FIX: send token with matchmaking request
+        token: token || null,
+        username: playerName,
+      });
+    });
+
+    socket.on('authenticated', ({ username }) => {
+      console.log('[OnlineChess] Authenticated as', username);
+      socket.emit('findGame', {
+        mode: 'normal',
+        timerSeconds: timerMode?.seconds || 600,
+        increment: timerMode?.increment || 0,
+        token: token || null,
+        username,
       });
     });
 
@@ -157,27 +184,51 @@ export default function OnlineChess({ timerMode, onBack }) {
 
   if (status === 'connecting') {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center font-inter">
-        <div className="text-4xl mb-4 animate-pulse">♟</div>
-        <p className="text-foreground font-bold text-lg">Connecting to server...</p>
-        <p className="text-muted-foreground text-sm mt-2">This may take up to 50 seconds on first load</p>
-        <button onClick={onBack} className="mt-8 text-sm text-muted-foreground hover:text-foreground">← Back</button>
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 font-inter text-center">
+        <div className="w-20 h-20 mb-4 rounded-2xl overflow-hidden shadow-[0_0_25px_rgba(239,68,68,0.4)] border border-amber-500/40 animate-pulse">
+          <img src="/phoenix-logo.png" alt="Phoenix Chess" className="w-full h-full object-cover" />
+        </div>
+        <p className="text-foreground font-black text-xl">Connecting to Phoenix Online...</p>
+        <p className="text-muted-foreground text-xs mt-2 max-w-xs">Connecting to multiplayer server</p>
+        <button onClick={onBack} className="mt-8 text-xs text-muted-foreground hover:text-foreground">← Cancel</button>
       </div>
     );
   }
 
   if (status === 'waiting') {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center font-inter">
-        <div className="text-4xl mb-4 animate-bounce">♟</div>
-        <p className="text-foreground font-bold text-lg">Finding opponent...</p>
-        <p className="text-muted-foreground text-sm mt-2">Looking for a match</p>
-        <div className="flex gap-1 mt-4">
-          <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay:'0ms' }} />
-          <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay:'150ms' }} />
-          <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay:'300ms' }} />
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 font-inter text-center">
+        <div className="w-24 h-24 mb-4 rounded-2xl overflow-hidden shadow-[0_0_30px_rgba(239,68,68,0.4)] border border-amber-500/40">
+          <img src="/phoenix-logo.png" alt="Phoenix Chess" className="w-full h-full object-cover" />
         </div>
-        <button onClick={onBack} className="mt-8 text-sm text-muted-foreground hover:text-foreground">← Cancel</button>
+        <p className="text-foreground font-black text-xl">Finding Online Opponent...</p>
+        <p className="text-primary font-semibold text-xs mt-1">
+          Searching worldwide queue ({searchSeconds}s)
+        </p>
+        <div className="flex gap-1.5 my-4">
+          <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+          <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+          <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+        </div>
+
+        {searchSeconds >= 6 && (
+          <div className="mt-2 flex flex-col items-center gap-2 animate-in fade-in zoom-in-95">
+            <p className="text-[11px] text-muted-foreground max-w-xs">
+              No live human queueing at this exact second. You can keep waiting or play against a bot immediately:
+            </p>
+            <button
+              onClick={() => onPlayBot ? onPlayBot() : onBack()}
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-black font-black text-xs transition shadow-lg flex items-center gap-1.5"
+            >
+              <span>🤖</span>
+              <span>Match with Phoenix Bot Instead</span>
+            </button>
+          </div>
+        )}
+
+        <button onClick={onBack} className="mt-6 text-xs text-muted-foreground hover:text-foreground">
+          ← Cancel Matchmaking
+        </button>
       </div>
     );
   }

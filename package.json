@@ -1,26 +1,90 @@
 {
   "name": "phoenix-chess",
+  "productName": "Phoenix Chess",
+  "description": "Modern Chess Experience with Satya's Chess Engine and Stockfish Analysis",
   "private": true,
   "version": "1.0.0",
+  "author": "Nallamilli Sri Venkat Satya Reddy",
+  "main": "electron/main.js",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android",
+    "electron": "electron .",
+    "electron:build": "npm run build && electron-builder --win"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
     "chess.js": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
     "react": "^18.2.0",
+    "react-chessboard": "^4.3.1",
     "react-dom": "^18.2.0",
     "socket.io-client": "^4.7.2",
-    "stockfish": "^16.0.0",
-    "react-chessboard": "^4.3.1"
+    "stockfish": "^18.0.8",
+    "stockfish.js": "^10.0.2"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.0.0",
     "autoprefixer": "^10.4.14",
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3",
     "postcss": "^8.4.24",
     "tailwindcss": "^3.3.2",
     "vite": "^4.3.9"
+  },
+  "build": {
+    "appId": "com.satyastudios.phoenixchess",
+    "productName": "Phoenix Chess",
+    "copyright": "Copyright © 2026 Satya Studios - Nallamilli Sri Venkat Satya Reddy",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "engine/**/*",
+      "satyaEngineBridge.js",
+      "stockfishAnalysisService.js",
+      "src/lib/openingsData.js",
+      "src/config/engineConfig.js",
+      "package.json"
+    ],
+    "win": {
+      "sign": null,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Phoenix Chess",
+      "differentialPackage": false,
+      "artifactName": "PhoenixChess-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "PhoenixChess-Portable-${version}.${ext}"
+    }
   }
 }

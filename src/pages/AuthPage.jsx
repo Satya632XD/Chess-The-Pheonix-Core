@@ -22,7 +22,12 @@ export default function AuthPage({ onSuccess }) {
       setError('Password must be at least 6 characters');
       return;
     }
+    if (!isLogin && username.trim().toLowerCase() === 'satyatheappdev56') {
+      setError('Username "Satyatheappdev56" is reserved and cannot be registered.');
+      return;
+    }
     setLoading(true);
+
     setError('');
     try {
       if (isLogin) {
@@ -55,7 +60,13 @@ export default function AuthPage({ onSuccess }) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 font-inter">
-      <span className="text-5xl mb-4">♟</span>
+      <div className="w-24 h-24 mb-4 rounded-2xl overflow-hidden shadow-[0_0_30px_rgba(239,68,68,0.4)] border border-amber-500/40">
+        <img
+          src="/phoenix-logo.png"
+          alt="Phoenix Chess Logo"
+          className="w-full h-full object-cover"
+        />
+      </div>
       <h1 className="text-3xl font-black text-foreground mb-1">Phoenix Chess</h1>
       <p className="text-muted-foreground text-sm mb-8">
         {isLogin ? 'Welcome back!' : 'Create your account'}
@@ -156,9 +167,9 @@ export default function AuthPage({ onSuccess }) {
 
         <button
           onClick={onSuccess}
-          className="w-full text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+          className="w-full py-3 rounded-xl border border-border bg-secondary/70 hover:bg-secondary text-foreground font-semibold text-xs transition-all flex items-center justify-center gap-2 mt-2"
         >
-          Continue as guest →
+          <span>⚡</span> Play Offline / Guest Mode →
         </button>
       </div>
     </div>

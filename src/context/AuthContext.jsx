@@ -5,6 +5,27 @@ const SERVER_URL = 'https://phoenix-chess-server.onrender.com';
 const TOKEN_KEY = 'phoenix_chess_token';
 const AuthContext = createContext(null);
 
+function enrichUserData(u) {
+  if (!u) return null;
+  const username = (u.username || u.displayName || '').trim().toLowerCase();
+  if (username === 'satyatheappdev56') {
+    return {
+      ...u,
+      role: 'owner',
+      tier: 'owner',
+      subscription: {
+        tier: 'owner',
+        status: 'active',
+        duration: 'lifetime',
+        startedAt: u.createdAt || new Date().toISOString(),
+        expiresAt: null,
+        source: 'role_owner',
+      }
+    };
+  }
+  return u;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => {
@@ -40,7 +61,7 @@ export function AuthProvider({ children }) {
         return r.json();
       })
       .then(data => {
-        if (data?.user) setUser(data.user);
+        if (data?.user) setUser(enrichUserData(data.user));
       })
       .catch(() => {
         // Network failure — keep token, user can retry
@@ -72,7 +93,7 @@ export function AuthProvider({ children }) {
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     saveToken(data.token);
-    setUser(data.user);
+    setUser(enrichUserData(data.user));
     return data;
   };
 
@@ -90,7 +111,7 @@ export function AuthProvider({ children }) {
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     saveToken(data.token);
-    setUser(data.user);
+    setUser(enrichUserData(data.user));
     return data;
   };
 
@@ -114,7 +135,7 @@ export function AuthProvider({ children }) {
       });
       if (!res.ok) return;
       const data = await res.json();
-      if (data?.user) setUser(data.user);
+      if (data?.user) setUser(enrichUserData(data.user));
     } catch {}
   }, [token]);
 
@@ -130,7 +151,7 @@ export function AuthProvider({ children }) {
       body: JSON.stringify(updates),
     });
     const data = await res.json();
-    if (data.username) setUser(data);
+    if (data.username) setUser(enrichUserData(data));
     return data;
   };
 

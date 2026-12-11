@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function GameOverModal({ result, reason, onRematch, onMenu }) {
+export default function GameOverModal({ result, reason, onRematch, onMenu, onAnalyze }) {
   if (!result) return null;
 
   return (
@@ -25,6 +25,14 @@ export default function GameOverModal({ result, reason, onRematch, onMenu }) {
             Rematch
           </button>
         </div>
+        {onAnalyze && (
+          <button
+            onClick={onAnalyze}
+            className="w-full mt-3 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors shadow-sm"
+          >
+            📊 Analyze Game
+          </button>
+        )}
       </div>
     </div>
   );

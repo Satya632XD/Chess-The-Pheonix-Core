@@ -9,9 +9,7 @@ export default function GameHeader({ mode, onBack, botName, gameStatus }) {
       <h2 className="flex-1 text-center font-bold text-foreground">
         {mode === 'phoenix'
           ? '🔥 Phoenix Core'
-          : mode === 'analysis'
-          ? '🔍 Analysis Mode'
-          : `♟ vs ${botName}`}
+          : `♟ vs ${botName || "Satya's Chess Engine"}`}
       </h2>
       {gameStatus && (
         <span className="text-xs font-bold text-red-400">{gameStatus}</span>
@@ -19,4 +17,4 @@ export default function GameHeader({ mode, onBack, botName, gameStatus }) {
       {!gameStatus && <div className="w-12" />}
     </div>
   );
-      }
+}

@@ -21,12 +21,13 @@ const RANKS = [8,7,6,5,4,3,2,1];
 const SQ = 44;
 
 export default function ChessBoard({
-  game, selectedSquare, legalMoves = [], lastMove,
+  game, position, selectedSquare, legalMoves = [], lastMove,
   onSquareClick, checkSquare,
   phoenixSquares, phoenixMoves = [], phoenixSelected, activePhoenixColor,
   flipped = false,
 }) {
-  const board = game.board();
+  const activeGame = game || (position ? new Chess(position) : null);
+  const board = activeGame ? activeGame.board() : [];
   const ranks = flipped ? [1,2,3,4,5,6,7,8] : RANKS;
   const files = flipped ? ['h','g','f','e','d','c','b','a'] : FILES;
 
